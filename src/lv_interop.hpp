@@ -10,6 +10,7 @@ namespace labview {
 
 using ErrCode = int32_t;
 using UHandle = uint8_t**;
+using LVUserEventRef = uint32_t;
 
 enum NumType
 {
@@ -35,6 +36,7 @@ extern "C" ErrCode __cdecl NumericArrayResize(int32_t typeCode,
                                               int32_t numDims,
                                               UHandle* dataHP,
                                               size_t totalNewSize);
+extern "C" ErrCode __cdecl PostLVUserEvent(LVUserEventRef ref, void* data);
 
 template<typename T>
 NumType

@@ -65,14 +65,30 @@ closeServer(server::Server* server, server::StaticSource* source)
     return PVALVError::no_err;
 }
 
+struct EventData
+{
+    labview::LStrHandle pv_name;
+    Value* value;
+};
+
 extern "C" PVA_LABVIEW_EXPORT labview::ErrCode
-addPV(server::StaticSource* source, char pv_name[], Value* value)
+addPV(server::StaticSource* source,
+      char pv_name[],
+      Value* value,
+      labview::LVUserEventRef* event_ref)
 {
     try {
-        if (source == nullptr || value == nullptr)
+        if (source == nullptr || value == nullptr || event_ref == nullptr)
             throw labview::lv_err(PVALVError::null_ptr);
 
         auto pv{ server::SharedPV::buildMailbox() };
+        pv.onPut([pv_name, event_ref](server::SharedPV& pv,
+                                      std::unique_ptr<server::ExecOp>&& op,
+                                      Value&& top) {
+            labview::PostLVUserEvent(*event_ref,
+                                     &EventData{ pv_name, new Value{ top } });
+            op->reply();
+        });
         pv.open(*value);
         source->add(pv_name, pv);
         delete value;
